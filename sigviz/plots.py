@@ -40,7 +40,7 @@ def stacked(raw: pd.DataFrame, cleaned: pd.DataFrame, fs: float, out: Path, wind
         ax.grid(alpha=0.25)
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
-    axes[0].legend(loc="upper right", ncol=3, frameon=False, fontsize=8)
+    axes[0].legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=3, frameon=False, fontsize=8)
     axes[-1].set_xlabel("time (s)")
     fig.suptitle("Multichannel recording: raw vs band-pass + notch filtered", x=0.01, ha="left")
     fig.tight_layout()

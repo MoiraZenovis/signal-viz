@@ -44,7 +44,7 @@ def test_heart_rate_close_to_setting():
 def test_load_csv_checks(tmp_path):
     p = tmp_path / "a.csv"
     pd.DataFrame({"v1": [1.0, np.nan, 3.0], "v2": [0, 1, 2]}).to_csv(p, index=False)
-    with pytest.raises(ValueError, match="pass fs"):
+    with pytest.raises(ValueError, match="sampling rate"):
         load_csv(p)
     df, fs = load_csv(p, fs=100)
     assert fs == 100 and df["v1"].tolist() == [1.0, 2.0, 3.0]
@@ -56,6 +56,10 @@ def test_load_csv_checks(tmp_path):
     pd.DataFrame({"time_s": [0, 0.01], "v": ["a", "b"]}).to_csv(r, index=False)
     with pytest.raises(ValueError, match="non-numeric"):
         load_csv(r)
+    b = tmp_path / "d.csv"
+    pd.DataFrame({"time_s": [0, None, 0.02], "v": [1, 2, 3]}).to_csv(b, index=False)
+    with pytest.raises(ValueError, match="blank or non-numeric"):
+        load_csv(b)
 
 
 def test_bad_band_rejected():
@@ -73,3 +77,11 @@ def test_cli_end_to_end(tmp_path):
         assert (tmp_path / "o" / name).stat().st_size > 1000 or name == "summary.json"
     s = json.loads((tmp_path / "o" / "summary.json").read_text())
     assert len(s["channels"]) == 2 and s["fs_hz"] == pytest.approx(500)
+
+
+def test_cli_reports_bad_input_cleanly(tmp_path, capsys):
+    p = tmp_path / "bad.csv"
+    pd.DataFrame({"v": [1.0, 2.0, 3.0]}).to_csv(p, index=False)
+    assert main([str(p), "--out", str(tmp_path / "o")]) == 2
+    assert "--fs" in capsys.readouterr().err
+    assert not (tmp_path / "o").exists()

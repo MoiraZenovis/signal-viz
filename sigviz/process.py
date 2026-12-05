@@ -18,7 +18,7 @@ def load_csv(path: str | Path, time_col: str = "time_s", fs: float | None = None
     df = pd.read_csv(path)
     if time_col not in df.columns:
         if fs is None:
-            raise ValueError(f"no '{time_col}' column; pass fs= to build one")
+            raise ValueError(f"no '{time_col}' column: give the sampling rate (--fs on the command line, fs= in Python)")
         df.insert(0, time_col, np.arange(len(df)) / fs)
     chans = [c for c in df.columns if c != time_col]
     if not chans:
@@ -26,9 +26,17 @@ def load_csv(path: str | Path, time_col: str = "time_s", fs: float | None = None
     bad = [c for c in chans if not pd.api.types.is_numeric_dtype(df[c])]
     if bad:
         raise ValueError(f"non-numeric channel columns: {bad}")
+    empty = [c for c in chans if df[c].isna().all()]
+    if empty:
+        raise ValueError(f"channel columns with no values: {empty}")
     if len(df) < 2:
         raise ValueError("need at least two samples")
-    dt = np.diff(df[time_col].to_numpy())
+    t = pd.to_numeric(df[time_col], errors="coerce")
+    if t.isna().any():
+        rows = (np.flatnonzero(t.isna().to_numpy()) + 2).tolist()[:5]
+        raise ValueError(f"time column has blank or non-numeric values (CSV lines {rows})")
+    df[time_col] = t
+    dt = np.diff(t.to_numpy())
     if np.any(dt <= 0):
         raise ValueError("time column must be strictly increasing")
     est_fs = 1.0 / float(np.median(dt))
@@ -75,10 +83,9 @@ class Summary:
     mean_hr_bpm: float | None
 
 
-def summarize(df: pd.DataFrame, fs: float, beat_channel: str | None = None) -> list[Summary]:
+def summarize(df: pd.DataFrame, fs: float) -> list[Summary]:
     """Per-channel RMS and peak-to-peak, plus beat count and mean heart rate."""
     chans = [c for c in df.columns if c != "time_s"]
-    beat_channel = beat_channel or chans[0]
     rows = []
     for c in chans:
         x = df[c].to_numpy()

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from dataclasses import asdict
 from pathlib import Path
 
@@ -16,16 +17,26 @@ from .synth import make_recording
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="sigviz", description=__doc__.splitlines()[0])
-    ap.add_argument("csv", nargs="?", help="CSV with a time_s column (or pass --fs) and one column per channel")
-    ap.add_argument("--out", default="out", help="output folder (default: out)")
-    ap.add_argument("--fs", type=float, help="sampling rate in Hz if the CSV has no time_s column")
-    ap.add_argument("--band", type=float, nargs=2, default=(0.5, 40.0), metavar=("LO", "HI"))
-    ap.add_argument("--notch", type=float, default=60.0, help="mains notch in Hz (50 or 60); 0 turns it off")
+    ap = argparse.ArgumentParser(
+        prog="sigviz",
+        description="Clean, measure and plot a multichannel voltage recording. "
+        "Without a CSV, runs on a synthetic 4-channel demo recording.",
+    )
+    ap.add_argument("csv", nargs="?", help="CSV with a time_s column (or pass --fs) and one numeric column per channel")
+    ap.add_argument("--out", default="out", help="output folder (default: ./out)")
+    ap.add_argument("--fs", type=float, help="sampling rate in Hz; required if the CSV has no time_s column, and overrides it if it has one")
+    ap.add_argument("--band", type=float, nargs=2, default=(0.5, 40.0), metavar=("LO", "HI"), help="band-pass edges in Hz (default: 0.5 40)")
+    ap.add_argument("--notch", type=float, default=60.0, help="mains notch in Hz (50 or 60, default 60); 0 turns it off")
     a = ap.parse_args(argv)
+    try:
+        return _run(a)
+    except (ValueError, FileNotFoundError, OSError) as e:
+        print(f"sigviz: error: {e}", file=sys.stderr)
+        return 2
 
+
+def _run(a) -> int:
     out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
     if a.csv:
         raw, fs = load_csv(a.csv, fs=a.fs)
     else:
@@ -35,6 +46,7 @@ def main(argv=None) -> int:
         ex.parent.mkdir(exist_ok=True)
         raw.round(5).to_csv(ex, index=False)
     cleaned = clean(raw, fs, band=tuple(a.band), notch_hz=a.notch or None)
+    out.mkdir(parents=True, exist_ok=True)
     files = [
         plots.stacked(raw, cleaned, fs, out / "channels.png"),
         plots.spectra(raw, cleaned, fs, out / "spectrum.png"),
