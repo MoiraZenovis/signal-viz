@@ -1,34 +1,38 @@
 {
   "fs_hz": 500.0,
-  "seconds": 19.998,
+  "seconds": 20.0,
   "channels": [
     {
       "channel": "ch1",
       "rms_mv": 0.18177472787569518,
       "peak_to_peak_mv": 1.350568098592933,
       "beats": 24,
-      "mean_hr_bpm": 73.23285926554871
+      "mean_hr_bpm": 73.23285926554871,
+      "rhythm_ok": true
     },
     {
       "channel": "ch2",
       "rms_mv": 0.14904843835320392,
       "peak_to_peak_mv": 1.1034569759421484,
       "beats": 24,
-      "mean_hr_bpm": 73.23285926554873
+      "mean_hr_bpm": 73.23285926554873,
+      "rhythm_ok": true
     },
     {
       "channel": "ch3",
       "rms_mv": 0.11547675499998195,
       "peak_to_peak_mv": 0.8673949357278079,
       "beats": 24,
-      "mean_hr_bpm": 73.23285926554873
+      "mean_hr_bpm": 73.23285926554873,
+      "rhythm_ok": true
     },
     {
       "channel": "ch4",
       "rms_mv": 0.08297252202865424,
       "peak_to_peak_mv": 0.6255839114763777,
       "beats": 24,
-      "mean_hr_bpm": 73.2328592655487
+      "mean_hr_bpm": 73.2328592655487,
+      "rhythm_ok": true
     }
   ]
 }
